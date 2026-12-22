@@ -1,0 +1,46 @@
+# Fork only, not for upstream: run the test suite on Windows, one pytest process
+# per file so a native crash in one file doesn't hide the results of the others.
+name: Windows tests (fork)
+
+on:
+  push:
+    branches: [windows-ci]
+
+permissions: {}
+
+jobs:
+  windows:
+    permissions:
+      contents: read
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: "actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd"
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@5a095e7a2014a4212f075830d4f7277575a9d098
+        with:
+          python-version: "3.13"
+      - run: uv sync --all-extras --dev
+      - name: Run each test file on its own
+        run: |
+          mkdir -p logs; status=0; i=0
+          for f in tests/test_*.py; do
+            if [ $((i % 4)) -eq ${{ matrix.shard }} ]; then
+              n=$(basename "$f" .py); code=0
+              timeout 1200 uv run --no-sync pytest "$f" -q --no-header -rfE -p no:cacheprovider > "logs/$n.txt" 2>&1 || code=$?
+              echo "RESULT $n exit=$code $(tail -n 1 "logs/$n.txt")"
+              echo "- \`$n\` exit=$code: $(tail -n 1 "logs/$n.txt")" >> "$GITHUB_STEP_SUMMARY"
+              # 5 = no tests collected
+              if [ $code -ne 0 ] && [ $code -ne 5 ]; then status=1; echo "::group::$n"; tail -n 150 "logs/$n.txt"; echo "::endgroup::"; fi
+            fi
+            i=$((i+1))
+          done
+          exit $status
