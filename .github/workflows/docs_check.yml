@@ -1,0 +1,79 @@
+# Fork only, not for upstream: run the Python code in each docs page on Linux,
+# one job per page, plus a Sphinx linkcheck of external links.
+name: Docs snippets (fork)
+
+on:
+  push:
+    branches: [docs-check]
+
+permissions: {}
+
+jobs:
+  page:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        page:
+          - "docs/getting_started/install.md"
+          - "docs/getting_started/intro_tutorials/02_model_loader.md"
+          - "docs/getting_started/intro_tutorials/03_use_pretrained_model.md"
+          - "docs/getting_started/intro_tutorials/04_predict_large_tile.md"
+          - "docs/getting_started/intro_tutorials/load_sample_data.md"
+          - "docs/user_guide/01_Reading_data.md"
+          - "docs/user_guide/02_prebuilt.md"
+          - "docs/user_guide/03_cropmodels.md"
+          - "docs/user_guide/04_extending_module.md"
+          - "docs/user_guide/05_model_architecture.md"
+          - "docs/user_guide/06_multi_species.md"
+          - "docs/user_guide/07_scaling.md"
+          - "docs/user_guide/08_visualizations.md"
+          - "docs/user_guide/09_configuration_file.md"
+          - "docs/user_guide/10_better.md"
+          - "docs/user_guide/11_training.md"
+          - "docs/user_guide/12_evaluation.md"
+          - "docs/user_guide/13_annotation.md"
+          - "docs/user_guide/15_Writing_data.md"
+          - "docs/user_guide/16_prediction.md"
+          - "docs/user_guide/distributed.md"
+          - "docs/user_guide/examples/Bird_FineTuning.ipynb"
+          - "docs/user_guide/examples/nest_detection.ipynb"
+          - "docs/user_guide/sample_test.ipynb"
+          - "docs_check/model_list.md"
+    steps:
+      - uses: "actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd"
+        with:
+          persist-credentials: false
+      - name: Install opencv dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgl1 libglx-mesa0
+      - uses: astral-sh/setup-uv@5a095e7a2014a4212f075830d4f7277575a9d098
+        with:
+          python-version: "3.13"
+      - run: uv sync --all-extras --dev
+      - name: Run page snippets
+        env:
+          PAGE: ${{ matrix.page }}
+          MPLBACKEND: Agg
+        run: uv run python docs_check/run_snippets.py "$PAGE"
+
+  linkcheck:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: "actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd"
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y pandoc
+      - uses: astral-sh/setup-uv@5a095e7a2014a4212f075830d4f7277575a9d098
+        with:
+          python-version: "3.13"
+      - run: uv sync --all-extras --dev
+      - name: Sphinx linkcheck
+        run: |
+          cd docs && uv run sphinx-build -b linkcheck . _build/linkcheck || true
+          { echo "### linkcheck (broken and redirected)"; echo '```'; grep -E "\[(broken|redirected)" _build/linkcheck/output.txt || echo "none"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
