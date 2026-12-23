@@ -50,14 +50,14 @@ result = m.predict_tile(path=path, crop_model=crop_model)
 `create_model` adds a classification head with random weights, so train the model before relying on its labels. `load_from_disk` and `load_from_checkpoint` set the two label dictionaries for you.
 
 ```python
-result.head()
+result[["label", "score", "cropmodel_label", "cropmodel_score"]].head()
 # Output:
-#    xmin   ymin   xmax  ...    image_path cropmodel_label  cropmodel_score
-# 0  273.0  230.0  313.0  ...  SOAP_061.png               1         0.519510
-# 1   47.0   82.0   81.0  ...  SOAP_061.png               1         0.506423
-# 2    0.0   72.0   34.0  ...  SOAP_061.png               1         0.505258
-# 3  341.0   40.0  374.0  ...  SOAP_061.png               1         0.517231
-# 4    0.0  183.0   26.0  ...  SOAP_061.png               1         0.513122
+#   label     score cropmodel_label  cropmodel_score
+# 0  Tree  0.879473            Dead         0.546660
+# 1  Tree  0.735771            Dead         0.576570
+# 2  Tree  0.732404            Dead         0.511293
+# 3  Tree  0.662593            Dead         0.537981
+# 4  Tree  0.660793            Dead         0.539800
 ```
 
 ## Multiple Crop Models
@@ -74,14 +74,14 @@ result = m.predict_tile(path=path, crop_model=[crop_model, species_model])
 ```
 
 ```python
-result.head()
+result.filter(like="cropmodel").head()
 # Output:
-#     xmin   ymin   xmax   ymax label     score    image_path  cropmodel_label_0  cropmodel_score_0  cropmodel_label_1  cropmodel_score_1
-# 0  273.0  230.0  313.0  275.0  Tree  0.882591  SOAP_061.png                   0           0.650223                  1           0.383726
-# 1   47.0   82.0   81.0  120.0  Tree  0.740889  SOAP_061.png                   0           0.621586                  1           0.376401
-# 2    0.0   72.0   34.0  116.0  Tree  0.735777  SOAP_061.png                   0           0.614928                  1           0.394649
-# 3  341.0   40.0  374.0   77.0  Tree  0.668367  SOAP_061.png                   0           0.598883                  1           0.386490
-# 4    0.0  183.0   26.0  235.0  Tree  0.664668  SOAP_061.png                   0           0.538162                  1           0.439823
+#   cropmodel_label_0  cropmodel_score_0 cropmodel_label_1  cropmodel_score_1
+# 0              Dead           0.546660               Fir           0.385356
+# 1              Dead           0.576570               Fir           0.362169
+# 2              Dead           0.511293               Fir           0.405570
+# 3              Dead           0.537981               Fir           0.370153
+# 4              Dead           0.539800               Fir           0.346021
 ```
 
 A `CropModel` is a PyTorch Lightning object and can also be used like any other model.

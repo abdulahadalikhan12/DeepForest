@@ -87,4 +87,22 @@ r1 = m.predict_tile(path=get_data("SOAP_061.png"), crop_model=crop)
 print(list(r1.columns)); print(r1.drop(columns="geometry").head())
 r2 = m.predict_tile(path=get_data("SOAP_061.png"), crop_model=[crop, sp])
 print(list(r2.columns)); print(r2.drop(columns="geometry").head())
+print(r1[["label", "score", "cropmodel_label", "cropmodel_score"]].head())
+print(r2.filter(like="cropmodel").head())
+```
+
+Passing model= does not survive a checkpoint reload:
+
+```python
+import copy
+passed = CropModel(model=resnet101(weights=None, num_classes=2))
+passed.label_dict = {"Alive": 0, "Dead": 1}
+passed.create_trainer(accelerator="cpu", devices=1)
+passed.trainer.strategy.connect(passed)
+passed.trainer.save_checkpoint("passed.ckpt")
+try:
+    CropModel.load_from_checkpoint("passed.ckpt")
+    print("RESULT: loaded fine")
+except Exception as e:
+    print("RESULT:", type(e).__name__, str(e)[:300])
 ```
