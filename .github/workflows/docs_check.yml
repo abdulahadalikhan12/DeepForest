@@ -18,11 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         page:
-          - "docs/getting_started/intro_tutorials/load_sample_data.md"
           - "docs/user_guide/03_cropmodels.md"
-          - "docs/user_guide/05_model_architecture.md"
-          - "docs/user_guide/16_prediction.md"
-          - "docs_check/cli_check.md"
+          - "docs_check/cropmodel_extra.md"
     steps:
       - uses: "actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd"
         with:
@@ -39,7 +36,7 @@ jobs:
           MPLBACKEND: Agg
         run: uv run python docs_check/run_snippets.py "$PAGE"
 
-  linkcheck:
+  build:
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -53,7 +50,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: uv sync --all-extras --dev
-      - name: Sphinx linkcheck
-        run: |
-          cd docs && uv run sphinx-build -b linkcheck . _build/linkcheck || true
-          { echo "### linkcheck (broken and redirected)"; echo '```'; grep -E "\[(broken|redirected)" _build/linkcheck/output.txt || echo "none"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Docs build, same command as upstream CI
+        run: cd docs && uv run make clean && uv run make html SPHINXOPTS="-W"
+      - name: pre-commit on the guide
+        if: always()
+        run: uv run pre-commit run --files docs/user_guide/03_cropmodels.md
