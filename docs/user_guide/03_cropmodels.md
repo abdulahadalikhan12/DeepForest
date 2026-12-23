@@ -133,11 +133,11 @@ crop_model.trainer.validate(crop_model)
 
 ### Sampler
 
-Many classification tasks have imbalanced data, meaning that one class appears many more times than others. This leads to the model often choosing this class, regardless of visual appearance. To reduce this effect, a weighted_sampler randomly chooses images to show in training weighted by their inverse frequency. This means that rarer crops are shown more often to offset the common classes. This leads to better performance for rare classes, but can reduce performance on common classes by a small amount. To active the sampler, set the config: cropmodel -> sampler -> 'weighted_random'.
+Many classification tasks have imbalanced data, meaning that one class appears many more times than others. This leads to the model often choosing this class, regardless of visual appearance. To reduce this effect, a weighted_sampler randomly chooses images to show in training weighted by their inverse frequency. This means that rarer crops are shown more often to offset the common classes. This leads to better performance for rare classes, but can reduce performance on common classes by a small amount. To activate the sampler, set `balance_classes: True` under `cropmodel` in the config.
 
 # Customizing
 
-The `CropModel` makes very few assumptions about the architecture and simply provides a container to make predictions at each detection. To use your own backbone, override `create_model`. The parent method sets up the metrics, and loading a checkpoint calls `create_model` again, so the backbone is rebuilt before the weights are loaded.
+The `CropModel` makes very few assumptions about the architecture and simply provides a container to make predictions at each detection. To use your own backbone, override `create_model`. The parent method sets up the metrics, and loading a checkpoint calls `create_model` again, so the backbone is rebuilt before the weights are loaded. Load its checkpoints with the same class: `ResNet101CropModel.load_from_checkpoint(<path>)`.
 
 ```python
 import torch
@@ -272,8 +272,8 @@ crop_dataloader = cropmodel.predict_dataloader(val_ds)
 
 # Run prediction
 trainer = Trainer(
-    gpus=1,
     accelerator="gpu",
+    devices=1,
     max_epochs=1,
     logger=False,
     enable_checkpointing=False
@@ -338,7 +338,7 @@ The CropModel uses a ResNet-50 backbone by default, but can be customized with a
 
 ```python
 # Initialize model. load_from_disk creates the classification head,
-# with one class for each folder in train_dir.
+# with one class for each folder name in train_dir and val_dir.
 crop_model = CropModel()
 
 # Create trainer

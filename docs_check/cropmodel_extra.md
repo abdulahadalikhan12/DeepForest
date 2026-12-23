@@ -106,3 +106,28 @@ try:
 except Exception as e:
     print("RESULT:", type(e).__name__, str(e)[:300])
 ```
+
+Guide "Making Predictions on a Dataset" block, CPU and real folders:
+
+```python
+from pytorch_lightning import Trainer
+from torchvision.datasets import ImageFolder
+cropmodel = ResNet101CropModel.load_from_checkpoint("custom.ckpt")
+val_ds = ImageFolder(root="crops", transform=cropmodel.get_transform(augmentations=None))
+crop_dataloader = cropmodel.predict_dataloader(val_ds)
+trainer = Trainer(accelerator="cpu", devices=1, max_epochs=1, logger=False, enable_checkpointing=False)
+crop_results = trainer.predict(cropmodel, crop_dataloader)
+label, score = cropmodel.postprocess_predictions(crop_results)
+label_names = [cropmodel.numeric_to_label_dict[x] for x in label]
+print(len(label_names), set(label_names))
+assert len(label_names) == len(val_ds)
+```
+
+balance_classes turns the weighted sampler on:
+
+```python
+b = CropModel(config_args={"balance_classes": True})
+b.load_from_disk(train_dir="crops", val_dir="crops")
+print(type(b.train_dataloader().sampler).__name__)
+assert type(b.train_dataloader().sampler).__name__ == "WeightedRandomSampler"
+```
